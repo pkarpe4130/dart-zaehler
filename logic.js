@@ -143,17 +143,22 @@ function throwCricket(g, d) {
 
 export const CLOCK = [...Array(20).keys()].map(i => i + 1).concat(25);
 export const clockTarget = p => CLOCK[p.progress] ?? null;
-export const clockLabel = p => { const t = clockTarget(p); return t === null ? 'Fertig' : t === 25 ? 'Bull' : String(t); };
+const clockName = i => CLOCK[i] === undefined ? 'Fertig' : CLOCK[i] === 25 ? 'Bull' : String(CLOCK[i]);
+export const clockLabel = p => clockName(p.progress);
+/** Single rückt 1 Feld weiter, Double 2, Triple 3. Bull lässt sich nicht überspringen. */
+const clockStep = (progress, m) => progress >= 20 ? 21 : Math.min(progress + m, 20);
+export const clockNext = (p, m) => clockName(clockStep(p.progress, m));
 
 const newClock = (s, profiles) => ({
   type: 'clock', current: 0, turn: [], winner: null,
   players: profiles.map(p => ({ id: p.id, name: p.name, progress: 0, darts: 0 })),
 });
 
-function throwClock(g, hit) {
+/** m: 0 = daneben, 1 = Single, 2 = Double, 3 = Triple. */
+function throwClock(g, m) {
   const p = g.players[g.current];
-  g.turn.push(hit); p.darts++;
-  if (hit) p.progress++;
+  g.turn.push(m); p.darts++;
+  if (m) p.progress = clockStep(p.progress, m);
   if (clockTarget(p) === null) { g.winner = g.current; g.turn = []; }
   else if (g.turn.length === 3) { g.turn = []; g.current = (g.current + 1) % g.players.length; }
 }
@@ -220,7 +225,7 @@ export function throwDart(m, d) {
   if (g.winner !== null) return;
   if (g.type === 'x01') throwX01(g, d);
   else if (g.type === 'cricket') throwCricket(g, d);
-  else throwClock(g, d.n !== 0);
+  else throwClock(g, d.n === 0 ? 0 : d.m);
 }
 
 /** Summen inklusive des aktuellen Legs. */
@@ -293,7 +298,10 @@ export function botDart(g, level) {
   const r = RATES[level];
   if (g.type === 'clock') {
     const t = clockTarget(g.players[g.current]);
-    return dart(rnd() < (t === 25 ? r.clockBull : r.clock) ? t : 0);
+    if (rnd() >= (t === 25 ? r.clockBull : r.clock)) return dart(0);
+    // Gute Bots treffen öfter das Triple, ein Double ist eher Zufall.
+    const x = rnd();
+    return dart(t, t === 25 ? 1 : x < r.triple ? 3 : x < r.triple + .04 ? 2 : 1);
   }
   return scatter(g.type === 'x01' ? aimX01(g) : aimCricket(g), r);
 }

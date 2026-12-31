@@ -115,7 +115,7 @@ function settingsEditor(s) {
     x01: 'Kachel antippen zum Auswählen. Master = Double oder Triple.',
     cricket: s.cricketVariant === 'standard' ? 'Standard: Überzählige Treffer geben dir Punkte, die meisten Punkte gewinnen.'
       : 'Cut-Throat: Überzählige Treffer sind Strafpunkte für die Gegner, die wenigsten gewinnen.',
-    clock: 'Der Reihe nach 1 bis 20 treffen, zum Schluss Bull.',
+    clock: 'Der Reihe nach 1 bis 20 treffen, zum Schluss Bull. Single rückt 1 Zahl weiter, Double 2, Triple 3. Bull kann man nicht überspringen.',
   }[s.mode];
   return seg('setMode', [['x01', 'X01'], ['cricket', 'Cricket'], ['clock', 'Clock']], s.mode)
     + `<div class="tiles">${tiles}
@@ -337,8 +337,10 @@ function gameView() {
   } else {
     const p = g.players[g.current];
     body = `<div class="players">${g.players.map((q, i) => `<div class="prow ${live && i === g.current ? 'cur' : ''}"><div class="grow"><div class="names"><b class="cut">${esc(q.name)}</b>${legs(q)}</div><div class="bar"><i style="width:${q.progress / 21 * 100}%"></i></div></div><span class="score">${L.clockLabel(q)}</span></div>`).join('')}</div>
-      ${slots(g.turn.map(h => h ? '✓' : '✗'))}<div class="aim"><span class="dim b">${esc(p.name)} wirft auf</span><b>${L.clockLabel(p)}</b></div>
-      <div class="big"><button style="background:#d92f25" ${act('dart', 0, 1)}>${icon('x')} Daneben</button><button style="background:#1b8a3c" ${act('dart', L.clockTarget(p) ?? 0, 1)}>${icon('check')} Treffer</button></div>`;
+      ${slots(g.turn.map(h => ['✗', '✓', '✓ D', '✓ T'][h]))}<div class="aim"><span class="dim b">${esc(p.name)} wirft auf</span><b>${L.clockLabel(p)}</b></div>
+      <div class="big">${(L.clockTarget(p) ?? 25) === 25 ? `<button class="hit" ${act('dart', 25, 1)}>${icon('check')} Treffer</button>`
+        : ['Single', 'Double', 'Triple'].map((t, i) => `<button class="hit m${i + 1}" ${act('dart', L.clockTarget(p) ?? 0, i + 1)}>${t}<small>weiter: ${L.clockNext(p, i + 1)}</small></button>`).join('')}</div>
+      <div class="big"><button class="miss" ${act('dart', 0, 1)}>${icon('x')} Daneben</button></div>`;
   }
   return `<div class="game"><div><header><button class="pill" ${act('quit')}>Beenden</button><h2>${L.gameText(s)}</h2><button class="round" aria-label="Rückgängig" ${run.events.length ? '' : 'disabled'} ${act('undo')}>${icon('undo')}</button></header>
     ${L.usesLegs(s) ? `<div class="small dim b" style="text-align:center">${L.progressText(m)} · ${L.formatText(s)}</div>` : ''}

@@ -140,9 +140,11 @@ td .dot { width: 22px; height: 22px; font-size: 13px; border: 0; }
 .big { display: flex; gap: 12px; flex: none; }
 .big button { flex: 1; min-height: 110px; border-radius: 16px; color: #fff; font-size: 21px; font-weight: 700; text-align: center; }
 .bar { height: 5px; border-radius: 3px; background: var(--fill); margin-top: 7px; overflow: hidden; } .bar i { display: block; height: 100%; background: #1f9d45; }
+.big .hit { background: var(--c, #1b8a3c); min-height: 96px; } .big .miss { background: #5f6670; min-height: 64px; }
+.big small { display: block; font-size: 14px; font-weight: 600; margin-top: 4px; }
 .locked { pointer-events: none; } .locked .pad, .locked .big { opacity: .45; }
 .botnote { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 60px); transform: translateX(-50%); background: var(--card); padding: 12px 20px; border-radius: 30px; font-weight: 600; box-shadow: 0 4px 24px #0005; white-space: nowrap; }
-@media (max-height: 700px) { .prow { min-height: 50px; padding: 4px 12px; } .prow .score { font-size: 28px; } .players { max-height: 170px; } .pad .mul { flex-basis: 38px; } .aim b { font-size: 60px; } .big button { min-height: 80px; } .board > div { min-height: 25px; } }
+@media (max-height: 700px) { .prow { min-height: 50px; padding: 4px 12px; } .prow .score { font-size: 28px; } .players { max-height: 170px; } .pad .mul { flex-basis: 38px; } .aim b { font-size: 60px; } .big .hit { min-height: 72px; } .big .miss { min-height: 52px; } .board > div { min-height: 25px; } }
 
 /* Dialog */
 #modal:not(:empty) { position: fixed; inset: 0; z-index: 20; background: #0006; display: grid; place-items: center; padding: 24px; animation: fade .15s; }
