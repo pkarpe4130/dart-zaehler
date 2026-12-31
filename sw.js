@@ -1,6 +1,6 @@
 // Macht die App offline nutzbar. Bei jeder neuen Version VERSION erhöhen,
 // sonst behalten die Handys die alte.
-const VERSION = 2;
+const VERSION = 3;
 const PREFIX = 'dartzaehler-';
 const CACHE = PREFIX + VERSION;
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'manifest.webmanifest',

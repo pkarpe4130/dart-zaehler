@@ -307,12 +307,15 @@ function gameView() {
   const m = match, g = m.leg, s = m.settings, bot = L.botOnTurn(m), live = g.winner === null;
   const legs = p => { const b = L.badgeText(m, p.id); return b ? `<span class="legs num">${b}</span>` : ''; };
   const slots = (labels, extra = '', off = []) => `<div class="slots">${[0, 1, 2].map(i => `<span class="${off[i] ? 'off' : ''}">${labels[i] ?? '–'}</span>`).join('')}${extra}</div>`;
-  const pad = (numbers, cols) => {
-    const key = (t, n, mult) => `<button class="${t.length > 4 ? 'long' : ''}" ${act('dart', n, mult)}>${t}</button>`;
+  const zero = `<button class="zero" aria-label="0, daneben" ${act('dart', 0, 1)}>0</button>`;
+  // Double und Triple gelten für den nächsten Pfeil, nochmal antippen schaltet sie wieder aus.
+  const pad = numbers => {
+    const key = (t, n, mult) => `<button class="${mult ? 'fix' : ''}" ${act('dart', n, mult)}>${t}</button>`;
+    const keys = [...numbers.map(n => key(n, n, null)), key('25', 25, 1)];
     let rows = '';
-    for (let i = 0; i < numbers.length; i += cols) rows += `<div>${numbers.slice(i, i + cols).map(n => key(String(n), n, null)).join('')}</div>`;
-    return `<div class="pad"><div class="mul">${['Single', 'Double', 'Triple'].map((t, i) => `<button class="m${i + 1} ${ui.mult === i + 1 ? 'on' : ''}" aria-pressed="${ui.mult === i + 1}" ${act('mult', i + 1)}>${t}</button>`).join('')}</div>
-      ${rows}<div>${key('25', 25, 1)}${key('Bull', 25, 2)}${key('Daneben', 0, 1)}</div></div>`;
+    for (let i = 0; i < keys.length; i += 7) rows += `<div>${keys.slice(i, i + 7).join('')}</div>`;
+    return `<div class="pad ${ui.mult > 1 ? 'm' + ui.mult : ''}">${rows}<div class="mul">${zero}${key('Bull', 25, 2)}${[2, 3].map(i =>
+      `<button class="mk m${i} ${ui.mult === i ? 'on' : ''}" aria-pressed="${ui.mult === i}" ${act('mult', i)}>${i === 2 ? 'Double' : 'Triple'}</button>`).join('')}</div></div>`;
   };
   let body;
   if (g.type === 'x01') {
@@ -325,7 +328,7 @@ function gameView() {
     };
     const way = live && g.players[g.current].opened ? L.checkout(L.remaining(g), 3 - g.turn.length, g.checkOut) : null;
     body = `<div class="players">${g.players.map(row).join('')}</div>${slots(g.turn.map(L.label), `<b class="num">= ${L.turnTotal(g)}</b>`, g.turn.map((d, i) => g.points[i] === 0 && L.value(d) > 0))}
-      <div class="co">${way ? 'Checkout: ' + way.map(L.label).join(' – ') : ''}</div>${pad(Array.from({ length: 20 }, (_, i) => i + 1), 5)}`;
+      <div class="co">${way ? 'Checkout: ' + way.map(L.label).join(' – ') : ''}</div>${pad(Array.from({ length: 20 }, (_, i) => i + 1))}`;
   } else if (g.type === 'cricket') {
     const cur = i => live && i === g.current ? 'cur' : '';
     body = `<div class="board" style="grid-template-columns:44px repeat(${g.players.length},minmax(${g.players.length > 5 ? 52 : 0}px,1fr))"><div class="lab"></div>
@@ -333,14 +336,13 @@ function gameView() {
       ${L.CRICKET.map(t => `<div class="lab ${L.isDead(g, t) ? 'dead' : ''}">${t === 25 ? 'Bull' : t}</div>` + g.players.map((p, i) => {
         const k = L.marksOn(p, t);
         return `<div class="${cur(i)}" aria-label="${k} Treffer">${k >= 3 ? `<span class="green">${icon('check')}</span>` : k ? icon(k === 2 ? 'x' : 'slash') : ''}</div>`;
-      }).join('')).join('')}</div>${slots(g.turn.map(L.label), `<b class="cut" style="font-size:15px">${esc(g.players[g.current].name)}</b>`)}${pad([15, 16, 17, 18, 19, 20], 3)}`;
+      }).join('')).join('')}</div>${slots(g.turn.map(L.label), `<b class="cut" style="font-size:15px">${esc(g.players[g.current].name)}</b>`)}${pad([15, 16, 17, 18, 19, 20])}`;
   } else {
     const p = g.players[g.current];
     body = `<div class="players">${g.players.map((q, i) => `<div class="prow ${live && i === g.current ? 'cur' : ''}"><div class="grow"><div class="names"><b class="cut">${esc(q.name)}</b>${legs(q)}</div><div class="bar"><i style="width:${q.progress / 21 * 100}%"></i></div></div><span class="score">${L.clockLabel(q)}</span></div>`).join('')}</div>
-      ${slots(g.turn.map(h => ['✗', '✓', '✓ D', '✓ T'][h]))}<div class="aim"><span class="dim b">${esc(p.name)} wirft auf</span><b>${L.clockLabel(p)}</b></div>
-      <div class="big">${(L.clockTarget(p) ?? 25) === 25 ? `<button class="hit" ${act('dart', 25, 1)}>${icon('check')} Treffer</button>`
-        : ['Single', 'Double', 'Triple'].map((t, i) => `<button class="hit m${i + 1}" ${act('dart', L.clockTarget(p) ?? 0, i + 1)}>${t}<small>weiter: ${L.clockNext(p, i + 1)}</small></button>`).join('')}</div>
-      <div class="big"><button class="miss" ${act('dart', 0, 1)}>${icon('x')} Daneben</button></div>`;
+      ${slots(g.turn.map(h => ['0', '✓', '✓ D', '✓ T'][h]))}<div class="aim"><span class="dim b">${esc(p.name)} wirft auf</span><b>${L.clockLabel(p)}</b></div>
+      <div class="big">${zero}${(L.clockTarget(p) ?? 25) === 25 ? `<button class="hit" ${act('dart', 25, 1)}>${icon('check')} Treffer</button>`
+        : ['Single', 'Double', 'Triple'].map((t, i) => `<button class="hit m${i + 1}" ${act('dart', L.clockTarget(p) ?? 0, i + 1)}>${t}<small>weiter: ${L.clockNext(p, i + 1)}</small></button>`).join('')}</div>`;
   }
   return `<div class="game"><div><header><button class="pill" ${act('quit')}>Beenden</button><h2>${L.gameText(s)}</h2><button class="round" aria-label="Rückgängig" ${run.events.length ? '' : 'disabled'} ${act('undo')}>${icon('undo')}</button></header>
     ${L.usesLegs(s) ? `<div class="small dim b" style="text-align:center">${L.progressText(m)} · ${L.formatText(s)}</div>` : ''}
@@ -457,7 +459,7 @@ const actions = {
   },
 
   start() { const p = pick(ui.selected, ui.bots); if (p.length) startGame(ui.settings, p.map(x => ({ ...x }))); },
-  mult(v) { ui.mult = v; render(); },
+  mult(v) { ui.mult = ui.mult === v ? 1 : v; render(); },
   dart(n, m) { if (dialogOpen || L.botOnTurn(match) || L.legWinner(match)) return; m ??= ui.mult; ui.mult = 1; push([n, m]); },
   undo,
   async quit() {
